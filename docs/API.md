@@ -5,9 +5,24 @@
 | GET route | Response |
 |---|---|
 | `/api/v1/health/live` | 200 `{"status":"ok"}` |
-| `/api/v1/health/ready` | 503 `{"status":"not_ready","checks":{"database":"pending","redis":"pending"}}` |
+| `/api/v1/health/ready` | 200 when required dependencies respond, otherwise 503 |
 
-Both are public. Readiness is a placeholder until real dependency checks pass. Responses echo X-Request-ID for 1–64 ASCII letters, digits, underscores or hyphens, otherwise generate a UUID. JSON limit is 100 KiB. Errors use `{"error":{"code":"NOT_FOUND","message":"Route not found","requestId":"..."}}`. Codes include INVALID_JSON (400), NOT_FOUND (404), BODY_TOO_LARGE (413), UNSUPPORTED_ENCODING (415) and INTERNAL_ERROR (500).
+Both are public. Liveness performs no dependency I/O. Readiness uses `Cache-Control: no-store` and always returns the same fields.
+
+```json
+{"status":"ready","checks":{"database":"up","queueRedis":"up","cacheRedis":"up"}}
+```
+
+Each check is `up` on success or `down` on failure or timeout. PostgreSQL runs `SELECT 1` and both Redis instances receive `PING` concurrently with a two-second probe deadline. The response omits connection details and exception messages.
+
+| database | queueRedis | cacheRedis | HTTP | status |
+|---|---|---|---|---|
+| up | up | up | 200 | ready |
+| up | up | down | 200 | degraded |
+| down | either | either | 503 | not_ready |
+| up | down | either | 503 | not_ready |
+
+Responses echo X-Request-ID for 1–64 ASCII letters, digits, underscores or hyphens, otherwise generate a UUID. JSON limit is 100 KiB. Errors use `{"error":{"code":"NOT_FOUND","message":"Route not found","requestId":"..."}}`. Codes include INVALID_JSON (400), NOT_FOUND (404), BODY_TOO_LARGE (413), UNSUPPORTED_ENCODING (415) and INTERNAL_ERROR (500).
 
 ## Conventions
 

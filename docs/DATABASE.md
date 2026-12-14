@@ -2,6 +2,12 @@
 
 Proposed PostgreSQL model for Prisma. No migrations yet. Each entity has a primary key. Edges denote foreign keys, with optional relationships called out below.
 
+## Pending Phase 1.3 corrections
+
+The Phase 0 diagram and investigation notes below still show the earlier direct relationships. Before migrations, separate logical `risk_rules` from immutable `risk_rule_versions`, add `risk_findings` for per-assessment rule evidence and introduce `case_assessments` so one investigation can include multiple assessments. Confirm cardinalities and integrity constraints during schema review. Phase 1.2 only checks PostgreSQL connectivity.
+
+## Phase 0 ERD
+
 ```mermaid
 erDiagram
  users ||--o{ refresh_sessions : owns

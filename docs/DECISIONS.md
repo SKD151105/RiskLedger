@@ -18,6 +18,13 @@
 - RiskLedger is the accepted product name (working name; no trademark or repository availability check).
 - Both frontends share the same authorized backend APIs.
 
+## Local infrastructure decisions
+
+- Pin the PostgreSQL 17 and Redis 7.4 Alpine images by digest for repeatable local runs. Keep the API on the host for the existing watch workflow.
+- Share one pg pool for connectivity checks. When selecting Prisma, verify whether its PostgreSQL adapter accepts that pool and confirm shutdown ownership before integration. Avoid redundant long-lived pools.
+- Use separate ioredis clients for queue and cache connectivity. Future BullMQ workers need their own blocking and retry settings. Keep request-path timeouts short and disable offline buffering for probes.
+- Require the queue and database for readiness. Losing cache affects performance, so future cache-aside operations must support PostgreSQL fallback. Keep process liveness independent of all three dependencies.
+
 ## Rationale and alternatives
 
 Rationale: relational integrity, asynchronous bulk jobs, inexpensive managed inference, dedicated vector search, and simple deployment.

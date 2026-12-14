@@ -1,6 +1,23 @@
 # Architecture
 
-Phase 1.1 runs only the API process. The target architecture is a Node.js and strict TypeScript modular monolith. Express and the BullMQ worker run as separate processes sharing application modules and Prisma access. This keeps request handling independent of job execution while retaining one domain model.
+## Local runtime in Phase 1.2
+
+The Express API runs on the host. [Compose](../compose.yaml) runs PostgreSQL 17.12 and two Redis 7.4.12 instances on its default network. Host ports bind to 127.0.0.1. See the [startup guide](../README.md) for port overrides and internal addresses. PostgreSQL uses a named volume and SCRAM authentication for local sockets and TCP.
+
+| Redis role | Memory limit | Eviction | Persistence | Failure behavior |
+|---|---|---|---|---|
+| Queue | 256 MiB | noeviction | Named volume, AOF with everysec fsync | Readiness fails |
+| Cache | 128 MiB | allkeys-lru | tmpfs, AOF and RDB disabled | Degraded readiness, future reads fall back to PostgreSQL |
+
+AOF can lose recent writes during a crash. A later phase will reconcile outstanding PostgreSQL outbox intents with job outcomes and replay missing work idempotently. PING checks connectivity only. A full queue can still reject a write.
+
+The [server](../apps/api/src/server.ts) creates one pg pool and two ioredis clients. It injects probes into the app. The pool caps connections at five with 800 ms acquisition and query limits. Redis uses 800 ms connect, command and socket timeouts, skips offline queuing and command replay, and retries connections with delays capped at three seconds. Concurrent readiness calls share outstanding probes with a two-second response deadline per dependency.
+
+On SIGINT or SIGTERM, stop reconnects and new connections. Allow requests to drain for up to nine seconds, then force-close remaining HTTP connections. Disconnect Redis and end the pool. A ten-second deadline bounds shutdown. Repeated signals share the same shutdown.
+
+## Target architecture
+
+The target architecture is a Node.js and strict TypeScript modular monolith. Express and the BullMQ worker run as separate processes sharing application modules and Prisma access. This keeps request handling independent of job execution while retaining one domain model.
 
 ```mermaid
 flowchart TD
@@ -8,8 +25,9 @@ flowchart TD
  Ops[Retool approvals and bulk actions] --> API
  API --> PG[(PostgreSQL)]
  API --> C[(Cache Redis)]
+ API -->|readiness| Q[(Queue Redis)]
  PG -->|outbox poll| W[BullMQ worker and dispatcher]
- W -->|enqueue| Q[(Queue Redis)]
+ W -->|enqueue| Q
  Q -->|consume| W
  W --> PG
  W --> P[Python ingestion]

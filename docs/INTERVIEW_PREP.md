@@ -18,6 +18,14 @@ For each feature, explain the problem, alternatives, tradeoffs, implementation, 
 
 Start with [app.ts](../apps/api/src/app.ts). Supertest exercises the app without importing the [listener](../apps/api/src/server.ts). Request context precedes JSON parsing so even parser errors have an ID. Express 5 forwards rejected handler promises to the final error middleware. The [tests](../apps/api/tests/app.test.ts) check that unexpected errors receive a generic response and sensitive inputs stay out of logs. Liveness shows that HTTP works. Readiness stays at 503 while dependency health is unknown.
 
+## Phase 1.2 walkthrough
+
+Trace [connections](../apps/api/src/infrastructure/connections.ts) through [readiness](../apps/api/src/infrastructure/readiness.ts). Why use driver timeouts and an HTTP deadline? Returning an early response alone can leave commands pending. This implementation limits driver operations, disables offline buffering and shares each unresolved probe across callers. The [timeout test](../apps/api/tests/infrastructure.test.ts) exercises a stalled dependency and its recovery.
+
+Explain why losing the cache yields 200 degraded while losing the queue yields 503. Disposable entries can be recomputed from PostgreSQL. Queue work needs durable intent and eventual reconciliation because every-second AOF flushing leaves a crash window. The outbox and fallback reads are planned work.
+
+Follow [shutdown](../apps/api/src/shutdown.ts) from signal to resource closure. Explain why retries stop early while connected resources remain available to draining requests.
+
 ## Kickoff questions
 
 - Why is this not a payment gateway?

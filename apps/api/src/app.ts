@@ -5,9 +5,18 @@ import type { Logger } from "pino";
 import type { Config } from "./config/env.js";
 import { requestContext } from "./middleware/request.js";
 import { AppError, handleError } from "./middleware/errors.js";
+import {
+  createReadiness,
+  type DependencyChecks,
+} from "./infrastructure/readiness.js";
 
-export function createApp(config: Config, logger: Logger) {
+export function createApp(
+  config: Config,
+  logger: Logger,
+  checks: DependencyChecks,
+) {
   const app = express();
+  const readiness = createReadiness(checks);
   app.use(requestContext(logger));
   app.use(helmet());
   app.use(
@@ -18,11 +27,12 @@ export function createApp(config: Config, logger: Logger) {
   app.get("/api/v1/health/live", (_req, res) => {
     res.json({ status: "ok" });
   });
-  app.get("/api/v1/health/ready", (_req, res) => {
-    res.status(503).json({
-      status: "not_ready",
-      checks: { database: "pending", redis: "pending" },
-    });
+  app.get("/api/v1/health/ready", async (_req, res) => {
+    const result = await readiness();
+    res
+      .set("Cache-Control", "no-store")
+      .status(result.status === "not_ready" ? 503 : 200)
+      .json(result);
   });
   app.use((_req, _res, next) =>
     next(new AppError(404, "NOT_FOUND", "Route not found")),
