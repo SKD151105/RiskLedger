@@ -16,6 +16,7 @@ export function createApp(
   checks: DependencyChecks,
 ) {
   const app = express();
+  app.disable("etag");
   const readiness = createReadiness(checks);
   app.use(requestContext(logger));
   app.use(helmet());
@@ -25,7 +26,7 @@ export function createApp(
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/v1/health/live", (_req, res) => {
-    res.json({ status: "ok" });
+    res.set("Cache-Control", "no-store").json({ status: "ok" });
   });
   app.get("/api/v1/health/ready", async (_req, res) => {
     const result = await readiness();

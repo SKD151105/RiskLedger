@@ -30,6 +30,7 @@ it("reports liveness and generates a request ID", async () => {
     .get(live)
     .expect("X-Request-ID", /^[a-f0-9-]{36}$/)
     .expect("X-Content-Type-Options", "nosniff")
+    .expect("Cache-Control", "no-store")
     .expect(200, { status: "ok" });
 });
 it("reports readiness when all dependencies are healthy", async () => {
