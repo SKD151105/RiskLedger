@@ -7,19 +7,22 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env --import tsx src/server.ts",
+    "dev": "node --watch --env-file-if-exists=../../.env --env-file-if-exists=.env --import tsx src/server.ts",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node --env-file-if-exists=.env dist/server.js",
+    "start": "node --env-file-if-exists=../../.env --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run --exclude \"**/*.integration.test.ts\"",
+    "test:integration": "node --env-file-if-exists=../../.env --env-file-if-exists=.env node_modules/vitest/vitest.mjs run .integration.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
+    "ioredis": "^5.11.1",
+    "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
@@ -28,6 +31,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",

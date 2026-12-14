@@ -19,15 +19,20 @@ export function requestContext(logger: Logger): RequestHandler {
     res.setHeader("X-Request-ID", req.id);
     req.log = logger.child({ requestId: req.id });
     const start = performance.now();
-    res.once("finish", () => {
-      req.log.info(
-        {
-          method: req.method,
-          status: res.statusCode,
-          durationMs: Math.round(performance.now() - start),
-        },
-        "Request completed",
-      );
+    res.once("close", () => {
+      const metadata = {
+        method: req.method,
+        route: typeof req.route?.path === "string" ? req.route.path : undefined,
+        durationMs: Math.round(performance.now() - start),
+      };
+      if (res.writableFinished) {
+        req.log.info(
+          { ...metadata, status: res.statusCode },
+          "Request completed",
+        );
+      } else {
+        req.log.warn(metadata, "Request aborted");
+      }
     });
     next();
   };

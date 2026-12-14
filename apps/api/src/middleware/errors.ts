@@ -16,7 +16,11 @@ export const handleError: ErrorRequestHandler = (
   res,
   next,
 ) => {
-  if (res.headersSent) return next(error);
+  if (res.headersSent) {
+    req.log.error({ method: req.method }, "Error after response started");
+    // Let Express close the stream without passing its default logger the exception.
+    return next("Internal server error");
+  }
   let failure = error instanceof AppError ? error : undefined;
   if (error instanceof Error && "type" in error) {
     switch (error.type) {
@@ -37,7 +41,18 @@ export const handleError: ErrorRequestHandler = (
     }
   }
   if (!failure || failure.status >= 500) {
-    req.log.error("Internal server error");
+    const kind =
+      error instanceof AppError
+        ? "application"
+        : error instanceof TypeError
+          ? "type"
+          : error instanceof Error
+            ? "unexpected"
+            : "non_error";
+    req.log.error(
+      { kind, status: 500, method: req.method },
+      "Internal server error",
+    );
     failure = new AppError(500, "INTERNAL_ERROR", "Internal server error");
   }
   res.status(failure.status).json({
