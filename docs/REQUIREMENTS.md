@@ -9,10 +9,10 @@
 
 ## Functional requirements
 
-- Import synthetic transactions from CSV; validate and deduplicate them.
+- Validate and deduplicate synthetic INR CSV transactions. Store integer paise. Preserve refunds and chargebacks as separate events linked to payments.
 - Compute configurable risk indicators for chargebacks, refunds, velocity, failures, and KYC. Record the rule version and evidence. Thresholds are fictional.
-- Create and assign cases; track status, notes, SLA, and escalation.
-- Select merchants and request bulk restrictions or removal. Approval binds the exact targets and action; track outcomes per item.
+- Link cases to assessments with immutable rule versions and evidence. Track assignment, notes and workflow independently of SLA deadlines and breaches.
+- Keep merchant lifecycle independent of payment acceptance and payout controls. Freeze bulk targets, action and expected feature versions at submission. Require a different manager to review, reject stale approvals and enforce optimistic concurrency during execution. Track each outcome.
 - Append-only audit events for sensitive changes, atomic with business state.
 - Provide a React/Tailwind dashboard with filtered analytics, cached where staleness is acceptable, and a focused Retool console for bulk actions and approvals.
 - Provide private S3 uploads and downloads using short-lived, authorized presigned URLs. Verify uploads before processing.
@@ -41,7 +41,7 @@ The dashboard freshness target is 60 seconds. Critical decisions use current dat
 - Filter by active document version.
 - Use PostgreSQL lexical retrieval and Pinecone dense retrieval with RRF.
 - Match exact identifiers.
-- Include only authorized merchant and case context.
+- Accept optional merchantId and caseId, authorize each and reject mismatched context.
 - Validate citations and support abstention.
 - Enforce usage budgets and perform labeled evaluation.
 - Superseded documents must not enter generation context.

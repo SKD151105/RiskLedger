@@ -2,7 +2,24 @@
 
 Merchant Risk Intelligence & Automation Platform
 
-> **Status:** Planning. No application code has been implemented yet. Synthetic fintech data only.
+> Phase 1.1 implements the HTTP foundation. Synthetic fintech data only.
+
+## Run the API locally
+
+Use Node.js 22.18.0 and npm 11.7.0. From the repository root in PowerShell run
+
+```powershell
+Set-Location apps/api
+npm.cmd ci
+Copy-Item .env.example .env
+npm.cmd run dev
+```
+
+Copy the optional environment file only on first setup. Defaults are development mode, port 3000, info logging and no allowed cross-origin requests. Set CORS_ORIGINS to comma-separated HTTP(S) origins without paths or trailing slashes.
+
+Open http://localhost:3000/api/v1/health/live for HTTP 200. Readiness at `/api/v1/health/ready` returns 503 until database and Redis probes are implemented. Stop with Ctrl+C. For compiled execution run `npm.cmd run build` then `npm.cmd start`.
+
+Run `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run format:check` and `npm.cmd test` from apps/api. Use `npm.cmd run format` to apply Prettier.
 
 ## Project documentation
 
