@@ -6,7 +6,9 @@
 - Private S3 presigned uploads and downloads.
 - Pinecone Starter.
 - PostgreSQL and Prisma.
-- Redis and BullMQ.
+- Node.js, TypeScript and Express modular monolith with a separate BullMQ worker sharing application code.
+- Separate cache and queue Redis instances isolate eviction. A transactional outbox, reconciliation and idempotent workers cover dispatch gaps and duplicate delivery.
+- PostgreSQL enforces at most one active version per policy via a partial unique index. Lock the policy and verify indexing intent before publication to prevent stale jobs winning a race.
 - Python ingestion.
 - Bedrock Titan V2 and Nova Micro, subject to access and credit checks.
 - Custom RAG.
@@ -22,18 +24,11 @@ Rationale: relational integrity, asynchronous bulk jobs, inexpensive managed inf
 
 Alternatives considered: pgvector, SQS/Lambda, and local embeddings. Revisit only when there is evidence.
 
-## Proposed decisions
-
-- Start with polling.
-- Use an outbox and reconciliation.
-- Separate cache and queue Redis policies.
-- Separate Redis cache and queue instances are proposed for eviction isolation.
-
 ## Cost and service constraints
 
 The estimate of `$0.144` per 1,000 generation queries used earlier assumed rates and token counts. It excludes all other charges and is not verified pricing.
 
-AWS credits are `$200` per user; verify eligibility and expiry. Do not add paid external services.
+Verify AWS credit amount, eligibility and expiry. Do not add paid external services.
 
 ## Accepted RAG expansion
 

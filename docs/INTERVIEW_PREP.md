@@ -12,7 +12,11 @@
 - RAG retrieval, citations, and token limits
 - EC2 deployment and scaling
 
-For each feature, explain the problem, alternatives, tradeoffs, implementation, failure modes, and measured validation. The implementation walkthrough and code references are pending actual code.
+For each feature, explain the problem, alternatives, tradeoffs, implementation, failure modes, and measured validation.
+
+## Phase 1.1 walkthrough
+
+Start with [app.ts](../apps/api/src/app.ts). Supertest exercises the app without importing the [listener](../apps/api/src/server.ts). Request context precedes JSON parsing so even parser errors have an ID. Express 5 forwards rejected handler promises to the final error middleware. The [tests](../apps/api/tests/app.test.ts) check that unexpected errors receive a generic response and sensitive inputs stay out of logs. Liveness shows that HTTP works. Readiness stays at 503 while dependency health is unknown.
 
 ## Kickoff questions
 

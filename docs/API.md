@@ -1,6 +1,13 @@
 # API contracts
 
-**Status:** Draft.
+## Implemented HTTP foundation
+
+| GET route | Response |
+|---|---|
+| `/api/v1/health/live` | 200 `{"status":"ok"}` |
+| `/api/v1/health/ready` | 503 `{"status":"not_ready","checks":{"database":"pending","redis":"pending"}}` |
+
+Both are public. Readiness is a placeholder until real dependency checks pass. Responses echo X-Request-ID for 1–64 ASCII letters, digits, underscores or hyphens, otherwise generate a UUID. JSON limit is 100 KiB. Errors use `{"error":{"code":"NOT_FOUND","message":"Route not found","requestId":"..."}}`. Codes include INVALID_JSON (400), NOT_FOUND (404), BODY_TOO_LARGE (413), UNSUPPORTED_ENCODING (415) and INTERNAL_ERROR (500).
 
 ## Conventions
 
@@ -11,7 +18,7 @@
 - Upload completion verifies the expected key, size, and file type before ingestion.
 - RAG returns an answer, citations, and fallback status.
 
-## Endpoints
+## Planned endpoints
 
 ### Authentication
 
@@ -52,14 +59,23 @@
 | `GET` | `/analytics/overview` |
 | `GET` | `/audit-events` |
 
-### Files and documents
+### Files
 
 | Method | Path |
 |---|---|
 | `POST` | `/files/upload-url` |
-| `POST` | `/files/:id/complete` |
-| `GET` | `/files/:id/download-url` |
-| `POST` | `/documents/:id/index` |
+| `POST` | `/files/:fileId/complete` |
+| `GET` | `/files/:fileId/download-url` |
+
+### Policies
+
+| Method | Path |
+|---|---|
+| `POST` | `/policies` |
+| `POST` | `/policies/:policyId/versions` |
+| `POST` | `/policy-versions/:versionId/index` |
+
+Create a version with a verified fileId. Indexing targets a specific version. Publication follows the [database protocol](DATABASE.md).
 
 ### Assistant
 
@@ -67,7 +83,7 @@
 |---|---|
 | `POST` | `/assistant/query` |
 
-OpenAPI schemas and error contracts are pending.
+OpenAPI schemas and business error codes are pending.
 
 ## Proposed RAG contract extension
 
