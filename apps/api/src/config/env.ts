@@ -1,8 +1,14 @@
 import { z } from "zod";
 
-const origin = z
-  .httpUrl()
-  .refine((value) => URL.parse(value)?.origin === value);
+const origin = z.string().refine((value) => {
+  const url = URL.parse(value);
+
+  return (
+    url !== null &&
+    ["http:", "https:"].includes(url.protocol) &&
+    url.origin === value
+  );
+}, "Expected a valid HTTP or HTTPS origin");
 const environment = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])

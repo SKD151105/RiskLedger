@@ -108,3 +108,18 @@ it("handles async failures and keeps production responses and logs free of sensi
   expect(logs).toContain('"requestId":"trace1"');
   expect(logs).not.toMatch(/secret|authorization|stack/i);
 });
+it("accepts the default development CORS origin", () => {
+  expect(
+    parseEnv({
+      CORS_ORIGINS: "http://localhost:5173",
+    }).CORS_ORIGINS,
+  ).toEqual(["http://localhost:5173"]);
+});
+
+it("accepts multiple comma-separated CORS origins", () => {
+  expect(
+    parseEnv({
+      CORS_ORIGINS: "http://localhost:5173, https://example.com",
+    }).CORS_ORIGINS,
+  ).toEqual(["http://localhost:5173", "https://example.com"]);
+});
